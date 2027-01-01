@@ -63,6 +63,18 @@ body.big .pad#stunts button{width:82px}
 @media (max-width:480px){#stunts{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.pad#stunts button,body.big .pad#stunts button{width:56px;font-size:11px;padding:0}body.big #stunts{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
 #stunt{position:fixed;left:50%;top:38%;transform:translateX(-50%);font-weight:700;font-size:20px;white-space:nowrap;color:#ffc52e;text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink);pointer-events:none;font-variant-numeric:tabular-nums}
 body.tuning #stunt{display:none}
+body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(10,18,24,.28) 100%),linear-gradient(180deg,rgba(255,244,220,.08),transparent 24%,transparent 76%,rgba(10,18,24,.16))}
+.panel{z-index:2;background:rgba(16,25,29,.72);color:#f7f1e5;border:1px solid rgba(255,255,255,.27);border-radius:14px;box-shadow:0 12px 32px rgba(7,15,20,.28),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(12px) saturate(1.35);-webkit-backdrop-filter:blur(12px) saturate(1.35)}
+#map{z-index:2;border:2px solid rgba(255,255,255,.82);box-shadow:0 10px 28px rgba(7,15,20,.32),0 0 0 5px rgba(16,25,29,.22)}
+#toast,#stunt,.pad,#dot,#tools,.sheet{z-index:2}
+.sheet{z-index:5;background:rgba(255,252,240,.92);border:1px solid rgba(255,255,255,.72);border-radius:18px;box-shadow:0 18px 48px rgba(14,24,28,.28);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+button{transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease;box-shadow:0 5px 16px rgba(7,15,20,.18)}
+button:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(7,15,20,.25)}
+button:active{transform:translateY(1px) scale(.98)}
+.pad button,#dot,#tools button{background:rgba(16,25,29,.74);color:#f7f1e5;border:1px solid rgba(255,255,255,.36);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#right [data-k=up],#go,#ride{background:linear-gradient(145deg,#ed6542,#bd3427);border-color:rgba(255,255,255,.45);box-shadow:0 8px 22px rgba(110,31,20,.35)}
+#right [data-k=up].held,.pad button.held,#dot[aria-expanded=true],#tools button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
 
@@ -141,7 +153,7 @@ if(!window.THREE){$('card').innerHTML='<p>The 3D library did not load. Check you
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true})}
 catch(e){$('card').innerHTML='<p>This browser cannot show 3D graphics (WebGL). Try another browser.</p>';return}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 
 const HALF=400, WATER=-3, LAKE={x:-170,z:130,r:85};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -1405,7 +1417,7 @@ function setWeather(name){
 }
 function setQuality(h){
   high=h;sun.castShadow=h;clouds.visible=h;lakeU.mirror.value=h?1:0;
-  ratio=Math.min(devicePixelRatio,h?1.6:1.25);renderer.setPixelRatio(ratio);resize();slow=fast=0;
+  ratio=Math.min(devicePixelRatio,h?2:1.25);renderer.setPixelRatio(ratio);resize();slow=fast=0;
   treeShade.material.opacity=h?.3:.55;houseShade.material.opacity=h?.35:.6;
   $('quality').textContent='Quality: '+(h?'high':'low')+' (Q)';try{localStorage.tvQuality=h?'high':'low'}catch(e){}
 }
@@ -2134,7 +2146,7 @@ function tune(now){
   ticks++;if(now-since<1000)return;
   const fps=ticks*1000/(now-since);ticks=0;since=now;$('fps').textContent=Math.round(fps)+' fps';
   if(document.hidden)return;
-  const top=Math.min(devicePixelRatio,high?1.6:1.25),low=Math.min(1,top);
+  const top=Math.min(devicePixelRatio,high?2:1.25),low=Math.min(1,top);
   slow=fps<54?slow+1:0;fast=fps>58?fast+1:0;
   const want=slow>=2?Math.max(low,ratio-.2):fast>=6?Math.min(top,ratio+.1):ratio;
   if(want!==ratio){ratio=want;slow=fast=0;renderer.setPixelRatio(ratio);resize()}
