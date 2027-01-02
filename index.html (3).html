@@ -248,7 +248,7 @@ const RIVER_PATHS=[
   {name:'Marsyangdi',width:10,points:[[320,-1840],[390,-1510],[650,-1350],[740,-1110],[810,-820],[930,-420],[1100,40],[1190,430],[1450,760]],falls:[{at:.42,drop:11}]},
   {name:'Koshi',width:15,points:[[1690,-1910],[1800,-1570],[1850,-1190],[1900,-830],[1970,-470],[2070,-110],[2210,210],[2450,500],[2690,850]],falls:[{at:.32,drop:16},{at:.68,drop:12}]}
 ];
-const riverTracks=[],riverCells=new Map(),RIVER_CELL=32;
+const riverTracks=[],riverCells=new Map(),RIVER_CELL=32,RIVER_SEARCH=48;
 function riverLandscape(x,z){
   let h=baseHeight(x,z);
   for(const q of HIMALAYAS){const d=Math.hypot(x-q.x,z-q.z),e=1-smooth(q.r*.18,q.r,d);
@@ -275,19 +275,25 @@ for(const spec of RIVER_PATHS){
     track.push({x:p.x,z:p.z,y,d:length});
   }
   const id=riverTracks.push({spec,track})-1;
-  track.forEach((p,i)=>{const key=Math.floor(p.x/RIVER_CELL)+','+Math.floor(p.z/RIVER_CELL);
-    (riverCells.get(key)||riverCells.set(key,[]).get(key)).push({track:id,index:i})});
+  for(let i=0;i<track.length-1;i++){
+    const a=track[i],b=track[i+1],
+      minX=Math.floor((Math.min(a.x,b.x)-RIVER_SEARCH)/RIVER_CELL),
+      maxX=Math.floor((Math.max(a.x,b.x)+RIVER_SEARCH)/RIVER_CELL),
+      minZ=Math.floor((Math.min(a.z,b.z)-RIVER_SEARCH)/RIVER_CELL),
+      maxZ=Math.floor((Math.max(a.z,b.z)+RIVER_SEARCH)/RIVER_CELL);
+    for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
+      const key=x+','+z;(riverCells.get(key)||riverCells.set(key,[]).get(key)).push({track:id,index:i});
+    }
+  }
 }
 function nearRiver(x,z){
-  let best=null,bd=1600;const cx=Math.floor(x/RIVER_CELL),cz=Math.floor(z/RIVER_CELL);
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of riverCells.get((cx+i)+','+(cz+j))||[]){
+  let best=null,bd=RIVER_SEARCH*RIVER_SEARCH;
+  for(const q of riverCells.get(Math.floor(x/RIVER_CELL)+','+Math.floor(z/RIVER_CELL))||[]){
     const track=riverTracks[q.track].track;
-    for(const n of [q.index-1,q.index]){
-      const a=track[n],b=track[n+1];if(!a||!b)continue;
-      const vx=b.x-a.x,vz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*vx+(z-a.z)*vz)/(vx*vx+vz*vz||1))),
-        dx=x-a.x-vx*t,dz=z-a.z-vz*t,d=dx*dx+dz*dz;
-      if(d<bd){bd=d;best={d:Math.sqrt(d),y:a.y+(b.y-a.y)*t,track:q.track,index:n,t}}
-    }
+    const a=track[q.index],b=track[q.index+1],vx=b.x-a.x,vz=b.z-a.z,
+      t=Math.max(0,Math.min(1,((x-a.x)*vx+(z-a.z)*vz)/(vx*vx+vz*vz||1))),
+      dx=x-a.x-vx*t,dz=z-a.z-vz*t,d=dx*dx+dz*dz;
+    if(d<bd)bd=d,best={d:Math.sqrt(d),y:a.y+(b.y-a.y)*t,track:q.track,index:q.index,t};
   }
   return best;
 }
@@ -482,7 +488,8 @@ const grit=(u,v)=>noise(u,v,32)*.5+noise(u,v,96)*.5;
 const brickAt=(cols,rows,u,v)=>{const row=Math.floor(v*rows),x=u*cols+(row%2)*.5;return {tone:pick(Math.floor(x)%cols,row),gap:Math.min(x%1,1-x%1)<.05||Math.min((v*rows)%1,1-(v*rows)%1)<.08}};
 
 // terrain
-const geo=new THREE.PlaneGeometry(HALF*2+200,HALF*2+200,touchDevice?170:340,touchDevice?170:340);geo.rotateX(-Math.PI/2);
+const coreSegments=touchDevice?80:180;
+const geo=new THREE.PlaneGeometry(HALF*2+200,HALF*2+200,coreSegments,coreSegments);geo.rotateX(-Math.PI/2);
 const pos=geo.attributes.position,cols=[],col=new THREE.Color();
 for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
@@ -2292,10 +2299,10 @@ function plantTuft(k,cellx,cellz){
   grass.setColorAt(k,tint.convertSRGBToLinear());
 }
 function grassStep(){
-  const reach=touchDevice?15:high?35:22,side=reach*2;
+  const reach=touchDevice?10:high?26:16,side=reach*2,budget=touchDevice?24:high?90:48;
   if(reach!==reachNow){reachNow=reach;slotX.fill(1e9);grass.count=side*side;grass.instanceMatrix.array.fill(0)}
   const ox=Math.floor(P.x/1.5)-reach,oz=Math.floor(P.z/1.5)-reach;let done=0;
-  for(let i=0;i<side&&done<260;i++)for(let j=0;j<side&&done<260;j++){
+  for(let i=0;i<side&&done<budget;i++)for(let j=0;j<side&&done<budget;j++){
     const cx=ox+i,cz=oz+j,k=((cx%side+side)%side)*side+(cz%side+side)%side;
     if(slotX[k]===cx&&slotZ[k]===cz)continue;
     slotX[k]=cx;slotZ[k]=cz;plantTuft(k,cx,cz);done++;
@@ -2314,7 +2321,7 @@ function worldUpdate(dt,t){
     const x=P.x+(Math.random()-.5)*60-12,z=P.z+(Math.random()-.5)*60-9;
     emit({x,y:height(x,z)+.4+Math.random()*1.5,z},0xd8bd8e,{spread:.8,up:.15,life:3.5,size:1.1,grow:.9,alpha:.16,vx:5.5,vz:4});
   }
-  streamChunks();placeScenery();grassStep();
+  if(playing&&!tuning){streamChunks();placeScenery();grassStep()}
   horizon.position.set(P.x,0,P.z);
   towns.forEach(q=>q.group.visible=Math.hypot(q.site.x-P.x,q.site.z-P.z)<900);
   spinners.forEach(r=>r.rotation.z+=dt*.9);
@@ -2469,7 +2476,6 @@ function frame(now){
   render();
   requestAnimationFrame(frame);
 }
-renderer.compile(scene,camera);
 requestAnimationFrame(frame);
 })();
 </script>
