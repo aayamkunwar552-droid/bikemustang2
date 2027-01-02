@@ -2058,7 +2058,7 @@ function* buildChunk(i,j,detail='near'){
     if(k%120===119)yield;
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
-  const land=new THREE.Mesh(g,groundMat);land.receiveShadow=true;group.add(land);
+  const land=new THREE.Mesh(g,groundMat);land.receiveShadow=!far;group.add(land);
   let q=Math.abs((i*73856093^j*19349663)%2147483646)+1;const r=()=>(q=(q*16807)%2147483647)/2147483647;
   const reg=regions(cx,cz),cliffs=[];
   const clear=(x,z,m)=>Math.abs(x)>m&&Math.abs(z)>m&&!SITES.some(a=>Math.hypot(x-a.x,z-a.z)<150)&&!cliffs.some(a=>Math.hypot(x-a.x,z-a.z)<11*a.s)&&nearWildTrail(x,z)>m+3&&!(nearRiver(x,z)?.d<m+12);
@@ -2094,7 +2094,7 @@ function freeChunk(key){
 }
 let job=null;
 function streamChunks(){
-  const R=3,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH);
+  const R=high?2:1,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH);
   for(const [key,c] of chunks){
     const dx=c.i*CH+CH/2-P.x,dz=c.j*CH+CH/2-P.z;
     if(c.detail==='far'&&dx*dx+dz*dz<(CH*1.15)**2)freeChunk(key);
