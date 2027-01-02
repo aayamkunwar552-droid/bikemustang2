@@ -210,13 +210,46 @@ function coreHeight(x,z){
   return m.y+(h-m.y)*smooth(7.5,19,m.d);
 }
 // ---------- the endless land beyond the valley ----------
-// four places, one down each highway
-const SITES=[{name:'Jomsom',x:0,z:-1000},{name:'Kagbeni',x:1100,z:0},{name:'Lo Manthang',x:-1100,z:0},{name:'Marpha',x:0,z:1100}];
+// Regional hubs sit along the continuous east-west and north-south roads.
+const SITES=[
+  {name:'Jomsom',nepali:'जोमसोम',x:0,z:-1000,kind:'mustang'},
+  {name:'Kagbeni',nepali:'कागबेनी',x:1100,z:0,kind:'mustang'},
+  {name:'Lo Manthang',nepali:'लो मान्थाङ',x:-1100,z:0,kind:'walled'},
+  {name:'Marpha',nepali:'मार्फा',x:0,z:1100,kind:'orchard'},
+  {name:'Manang',nepali:'मनाङ',x:0,z:-1800,kind:'himalaya'},
+  {name:'Pokhara',nepali:'पोखरा',x:1850,z:0,kind:'lake'},
+  {name:'Kathmandu',nepali:'काठमाडौं',x:0,z:2700,kind:'city'},
+  {name:'Everest Base Camp',nepali:'सगरमाथा आधार शिविर',x:0,z:-3500,kind:'himalaya'},
+  {name:'Chitwan',nepali:'चितवन',x:2850,z:0,kind:'jungle'},
+  {name:'Lumbini',nepali:'लुम्बिनी',x:-2300,z:0,kind:'plains'},
+  {name:'Janakpur',nepali:'जनकपुर',x:0,z:4400,kind:'plains'},
+  {name:'Ilam',nepali:'इलाम',x:4250,z:0,kind:'hills'},
+  {name:'Biratnagar',nepali:'विराटनगर',x:5400,z:0,kind:'jungle'}
+];
+const HIMALAYAS=[
+  {x:-620,z:-1330,r:540,h:200},
+  {x:-800,z:-2220,r:670,h:265},
+  {x:950,z:-3430,r:780,h:390}
+];
+const NEPAL_LAKES=[
+  {name:'Phewa Lake',x:2025,z:145,r:138},
+  {name:'Begnas Lake',x:2210,z:270,r:72},
+  {name:'Tilicho Lake',x:-175,z:-1985,r:62}
+];
 function regions(x,z){return {e:smooth(430,720,x),w:smooth(430,720,-x),n:smooth(430,720,-z),s:smooth(430,720,z)}}
 function wild(x,z){
   let h=coreHeight(x,z);const f=smooth(430,720,Math.max(Math.abs(x),Math.abs(z)));
   if(f>0){const r=regions(x,z);h+=f*(Math.sin(x*.009)*Math.cos(z*.011)*8+r.w*Math.abs(Math.sin(x*.006+1)*Math.sin(z*.007))*40+r.e*Math.sin((x*.7+z)*.03)*3)}
+  for(const q of HIMALAYAS){
+    const d=Math.hypot(x-q.x,z-q.z),envelope=1-smooth(q.r*.18,q.r,d);
+    const ridge=.38+.62*Math.abs(Math.sin((x+z*.37)*.009+Math.sin(z*.012)*1.4));
+    h+=q.h*envelope*ridge;
+  }
   for(const q of SITES){const d=Math.hypot(x-q.x,z-q.z);if(d<190)h=h*smooth(90,190,d)}
+  for(const q of NEPAL_LAKES){
+    const d=Math.hypot(x-q.x,z-q.z),water=1-smooth(q.r*.82,q.r*1.12,d);
+    h=h*(1-water)+(-4.5)*water;
+  }
   return h;
 }
 // highways run forever along both axes; the land is level across them
@@ -232,7 +265,8 @@ function groundColour(x,z,h,col){
   if(Math.abs(Math.hypot(x,z)-150)<5)col.set(0x6b6b70);else if(m&&m.d<7)col.set(0x8a7a62);else if(onRoad(x,z))col.set(0x55565c);
   else if(inLake(x,z)&&h<WATER+1)col.set(0xd8c27e);else if(nearTrail(x,z)<5)col.set(0x8a6038);else{
     const r=regions(x,z);
-    if(h>62&&Math.hypot(x-MT.x,z-MT.z)<140)col.set(0xeef2f5);
+    const alpine=HIMALAYAS.reduce((v,q)=>Math.max(v,1-smooth(q.r*.36,q.r,Math.hypot(x-q.x,z-q.z))),0);
+    if((h>62&&Math.hypot(x-MT.x,z-MT.z)<140)||(h>92&&alpine>.12))col.set(0xeef2f5);
     else{
       col.set(0xb99766);
       if(r.e)col.lerp(tmpC.set(0xc08555),r.e);if(r.w)col.lerp(tmpC.set(0xc2ab8c),r.w);
@@ -246,13 +280,22 @@ function groundColour(x,z,h,col){
           col.set(edge?0x8f7c62:k<.25?0x7f9a3c:k<.45?0xc9ac4a:0x9aa646)}
       }
       const ld=Math.hypot(x-LAKE.x,z-LAKE.z);if(ld<LAKE.r*1.9)col.lerp(tmpC.set(0x76893f),1-smooth(LAKE.r*1.2,LAKE.r*1.9,ld));
+      const lush=SITES.reduce((v,q)=>q.kind==='lake'||q.kind==='city'||q.kind==='jungle'||q.kind==='hills'?Math.max(v,1-smooth(100,480,Math.hypot(x-q.x,z-q.z))):v,0);
+      if(lush)col.lerp(tmpC.set(0x71834d),lush*.78);
+      const tea=SITES.reduce((v,q)=>q.kind==='hills'?Math.max(v,1-smooth(100,520,Math.hypot(x-q.x,z-q.z))):v,0);
+      if(tea)col.lerp(tmpC.set(Math.sin((x+z*.42)*.045)>0?0x718547:0x9b9b52),tea*.72);
+      for(const q of NEPAL_LAKES){
+        const d=Math.hypot(x-q.x,z-q.z);
+        if(d<q.r*1.45)col.lerp(tmpC.set(0x71834d),1-smooth(q.r,q.r*1.45,d));
+        if(d<q.r&&h<WATER+1)col.set(0xd8c27e);
+      }
     }
     col.offsetHSL(0,0,(rnd()-.5)*.05+Math.sin(x*.06)*Math.sin(z*.05)*.025);
   }
   return col.convertSRGBToLinear();
 }
 
-const inLake=(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r*1.2;
+const inLake=(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r*1.2||NEPAL_LAKES.some(q=>Math.hypot(x-q.x,z-q.z)<q.r);
 function onRoad(x,z){
   const d=Math.hypot(x,z);
   const m=nearRoad(x,z);if(m&&m.d<5)return true;
@@ -360,6 +403,10 @@ dress(groundMat,groundN,(u,v)=>.55+grit(u,v)*.55+noise(u,v,8)*.2,(u,v)=>.78+nois
 scene.add(new THREE.Mesh(geo,groundMat));
 const water=new THREE.Mesh(new THREE.CircleGeometry(LAKE.r*1.2,48),new THREE.MeshStandardMaterial({color:lin(0x2f8fc4),roughness:.06,metalness:.35,transparent:true,opacity:.85,normalMap:waterN,normalScale:new THREE.Vector2(.45,.45)}));
 water.rotation.x=-Math.PI/2;water.position.set(LAKE.x,WATER,LAKE.z);scene.add(water);
+for(const q of NEPAL_LAKES){
+  const lakeMesh=new THREE.Mesh(new THREE.CircleGeometry(q.r,48),water.material);
+  lakeMesh.rotation.x=-Math.PI/2;lakeMesh.position.set(q.x,WATER-.02,q.z);scene.add(lakeMesh);
+}
 
 // far mountains
 const horizon=new THREE.Group();scene.add(horizon);
@@ -1805,6 +1852,8 @@ function drawMap(){
   mc.fillStyle='#2b7cff';others.forEach(o=>{if(!o.st.riding)return;mc.beginPath();mc.arc(mx(o.at.x),mz(o.at.z),8,0,7);mc.fill();mc.stroke()});
   mc.fillStyle='#14241f';mc.font='bold 17px sans-serif';mc.textAlign='center';
   SITES.forEach(q=>{let dx=q.x-P.x,dz=q.z-P.z;const d=Math.hypot(dx,dz);if(d>330){dx*=132/d/S;dz*=132/d/S}mc.fillText(q.name,160+dx*S,160+dz*S)});
+  mc.fillStyle='#d8f3ff';mc.font='bold 11px sans-serif';
+  NEPAL_LAKES.forEach(q=>{const dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz);if(d<300)mc.fillText(q.name,160+dx*S,160+dz*S)});
   mc.save();mc.translate(160,160);mc.rotate(Math.PI-P.h);mc.fillStyle='#d9482b';
   mc.beginPath();mc.moveTo(0,-13);mc.lineTo(8,9);mc.lineTo(-8,9);mc.closePath();mc.fill();mc.stroke();mc.restore();
 }
@@ -1879,11 +1928,21 @@ function streamChunks(){
 }
 function wildSolids(x,z){const c=chunks.get(Math.floor(x/CH)+','+Math.floor(z/CH));return c?c.solids:[]}
 
-// ---------- four old towns of Mustang ----------
+// ---------- towns and landmarks across Nepal ----------
 const towns=[],spinners=[];
 function addAt(town,geo,m,x,y,z,sx=1,sy=1,sz=1,ry=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;town.add(o);return o}
-const styles=[[0xeee6d2,0xeee6d2,0xe4d3b2,0x8f8a80],[0xc99a66,0xe4d3b2,0xa9503a,0xc99a66],[0xeee6d2,0xe4d3b2,0xeee6d2,0xa9503a],[0xf3eee0,0xf3eee0,0xf3eee0,0xe4d3b2]];
-const nepali=['जोमसोम','कागबेनी','लो मान्थाङ','मार्फा'];
+const styles=[
+  [0xeee6d2,0xeee6d2,0xe4d3b2,0x8f8a80],
+  [0xc99a66,0xe4d3b2,0xa9503a,0xc99a66],
+  [0xeee6d2,0xe4d3b2,0xeee6d2,0xa9503a],
+  [0xf3eee0,0xf3eee0,0xf3eee0,0xe4d3b2],
+  [0xd6c6a9,0xc99a66,0xeee6d2,0xb98a5e],
+  [0xe8e5d8,0xd7d5ca,0xc1d4d8,0xb9c7c8],
+  [0xd0a47b,0xc98452,0xeee2cf,0xa75a3d],
+  [0xeee6d2,0xc99a66,0xe4d3b2,0x8f8a80],
+  [0xc3a277,0x897449,0xb88d50,0x6b7941],
+  [0xd8c6a3,0xc99a66,0xeee6d2,0xa18b69]
+];
 SITES.forEach((site,which)=>{
   const town=new THREE.Group();scene.add(town);towns.push({group:town,site});
   const B=builder(),F=builder(),sx=site.x,sz=site.z,solid=(x,z,r,top)=>solids.push({x,z,r,top});
@@ -1892,7 +1951,7 @@ SITES.forEach((site,which)=>{
   const gy=height(gx,gz);B.at(gx,gy,gz,face);
   for(const k of [-8,8]){B.add(BOX1,0xeee6d2,k,3.4,0,1.6,7,1.6).add(BOX1,0xa9503a,k,7.1,0,2,.5,2);solid(gx+across.x*k,gz+across.z*k,1,20)}
   B.add(BOX1,0x8c2f22,0,8,0,18,.6,1).add(BOX1,0x2c5a58,0,10.9,0,18.6,.4,1.4).add(BOX1,0xe0a533,0,11.2,0,19.4,.2,1.8);
-  plate(town,new THREE.MeshBasicMaterial({map:signTexture(nepali[which],site.name.toUpperCase(),'#14241f','#ffc52e'),side:THREE.DoubleSide}),gx+dir.x*.52,gy+9.45,gz+dir.z*.52,face,10,2.7);
+  plate(town,new THREE.MeshBasicMaterial({map:signTexture(site.nepali,site.name.toUpperCase(),'#14241f','#ffc52e'),side:THREE.DoubleSide}),gx+dir.x*.52,gy+9.45,gz+dir.z*.52,face,10,2.7);
   F.at(0,0,0);flagString(F,gx+across.x*8,gy+7.6,gz+across.z*8,gx+across.x*22,gy+.5,gz+across.z*22);flagString(F,gx-across.x*8,gy+7.6,gz-across.z*8,gx-across.x*22,gy+.5,gz-across.z*22);
   // tea shops and a petrol pump face the two streets
   teaShop(B,F,town,sx-16,sz+30,Math.PI/2);teaShop(B,F,town,sx+30,sz-15,0);petrolPump(B,F,town,sx+30,sz+20,Math.PI);
@@ -1900,11 +1959,23 @@ SITES.forEach((site,which)=>{
   if(big)taken.push([big[0],big[1],24]);
   const free=(x,z,r)=>Math.abs(x-sx)>8+r&&Math.abs(z-sz)>8+r&&!taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<t[2]+r);
   // old flat-roofed houses packed along narrow lanes
-  for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
-    const x=sx+i*15.5+(rnd()-.5)*3,z=sz+j*15.5+(rnd()-.5)*3,w=6+rnd()*3.5,d=5.5+rnd()*2.5;
-    if(Math.hypot(x-sx,z-sz)>78||!free(x,z,5.5)||rnd()<.14)continue;
-    const y=height(x,z),ry=Math.abs(x-sx)<Math.abs(z-sz)?(x>sx?-Math.PI/2:Math.PI/2):(z>sz?Math.PI:0),h=4+rnd()*3;
-    B.at(x,y,z,ry);F.at(x,y,z,ry);house(B,F,w,d,h,styles[which][(rnd()*4)|0]);solid(x,z,Math.max(w,d)*.62,y+h+1);
+  const urban=site.kind==='city',spacing=urban?11.5:15.5,grid=urban?7:5,reach=urban?88:78;
+  for(let i=-grid;i<=grid;i++)for(let j=-grid;j<=grid;j++){
+    const x=sx+i*spacing+(rnd()-.5)*3,z=sz+j*spacing+(rnd()-.5)*3,w=(urban?7:6)+rnd()*(urban?5:3.5),d=5.5+rnd()*2.5;
+    if(Math.hypot(x-sx,z-sz)>reach||!free(x,z,5.5)||rnd()<(urban?.09:.14))continue;
+    if(urban&&Math.hypot(x-sx,z-sz)<34)continue;
+    if((sx===0||sz===0)&&(Math.abs(x)<11||Math.abs(z)<11))continue;
+    const y=height(x,z),ry=Math.abs(x-sx)<Math.abs(z-sz)?(x>sx?-Math.PI/2:Math.PI/2):(z>sz?Math.PI:0),h=urban?8+rnd()*7:4+rnd()*3;
+    B.at(x,y,z,ry);F.at(x,y,z,ry);house(B,F,w,d,h,styles[which%styles.length][(rnd()*4)|0]);solid(x,z,Math.max(w,d)*.62,y+h+1);
+  }
+  if(urban){
+    for(const [ox,oz,floors,wall] of [[-43,-42,5,0xd0b493],[42,-42,7,0xb97e58],[-43,43,6,0xc9a887],[42,43,4,0xd7c3a0]]){
+      const x=sx+ox,z=sz+oz,y=height(x,z),h=floors*3.3;B.at(x,y,z,Math.PI);
+      B.add(BOX1,0x8f7c62,0,.35,0,13,1.7,12).add(BOX1,wall,0,h/2,0,12,h,11)
+        .add(BOX1,0x4a2f20,0,h+.1,0,12.5,.25,11.5).add(BOX1,0x8f7c62,0,h+.5,0,13,.4,12);
+      for(let floor=1;floor<floors;floor++)for(const wx of [-3.6,0,3.6])windowAt(B,wx,floor*3.3,5.57,1.35,1.55);
+      solid(x,z,8,y+h+1);
+    }
   }
   if(big){ // red monastery with gilded roof
     const [x,z]=big,y=height(x,z);B.at(x,y,z,which===2?0:Math.PI);F.at(x,y,z,which===2?0:Math.PI);
@@ -1913,7 +1984,7 @@ SITES.forEach((site,which)=>{
     for(const k of [-4,4])B.add(LOG,0xd9a441,k,11.5,6.5,.25,1.6,.25).add(BALL,0xf2c14e,k,12.6,6.5,.45,.45,.45);
     solid(x,z,11.5,y+16);
   }
-  if(which===2){ // the walled city of Lo Manthang
+  if(site.kind==='walled'){ // the walled city of Lo Manthang
     for(const s of [-1,1])for(let t=-90;t<=90;t+=6){
       if(Math.abs(t)<11)continue;
       for(const [x,z,ry] of [[sx+t,sz+s*93,0],[sx+s*93,sz+t,Math.PI/2]]){const y=height(x,z);B.at(x,y,z,ry);B.add(BOX1,0xe4d3b2,0,2.6,0,6.3,5.6,1.6).add(BOX1,0xa9503a,0,5.55,0,6.4,.35,2);solid(x,z,2.6,y+6)}
@@ -1925,7 +1996,8 @@ SITES.forEach((site,which)=>{
   // irrigated trees: apple orchards at Marpha, poplar and willow lines elsewhere
   const groves={};
   const addTree=(kind,x,z,s)=>{const y=height(x,z);(groves[kind]||(groves[kind]=[])).push({x,y:y-.1,z,s});solid(x,z,TREES[kind].r*s,y+TREES[kind].top*s)};
-  if(which===3)for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const x=sx+i*9,z=sz+j*9;if(Math.hypot(x-sx,z-sz)>84&&Math.abs(x-sx)>13&&Math.abs(z-sz)>13&&Math.hypot(x-sx,z-sz)<125)addTree('apple',x,z,.85+rnd()*.35)}
+  if(site.kind==='orchard')for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const x=sx+i*9,z=sz+j*9;if(Math.hypot(x-sx,z-sz)>84&&Math.abs(x-sx)>13&&Math.abs(z-sz)>13&&Math.hypot(x-sx,z-sz)<125)addTree('apple',x,z,.85+rnd()*.35)}
+  if(site.kind==='jungle')for(let i=0;i<42;i++){const a=rnd()*6.283,d=72+rnd()*70,x=sx+Math.cos(a)*d,z=sz+Math.sin(a)*d;addTree(rnd()<.7?'willow':'apple',x,z,.9+rnd()*.6)}
   for(let t=-128;t<=128;t+=8)if(Math.abs(t)>90)for(const k of [-9.5,9.5]){addTree('poplar',sx+k,sz+t,.8+rnd()*.35);addTree('poplar',sx+t,sz+k,.8+rnd()*.35)}
   for(let i=0;i<26;i++){const a=rnd()*6.283,d=100+rnd()*40,x=sx+Math.cos(a)*d,z=sz+Math.sin(a)*d;if(Math.abs(x-sx)>13&&Math.abs(z-sz)>13)addTree('willow',x,z,.7+rnd()*.5)}
   for(const kind in groves)plant(town,TREES[kind].geo,TREES[kind].mat,groves[kind]);
