@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Throttle Valley</title>
-<meta name="claude:search" content="A 3D open world motorcycle game set in a landscape like Mustang, Nepal. Ride past old mud-brick towns, tea shops, petrol pumps, chortens and wind-blown fields, and collect 25 golden rings, with a minimap and touch or keyboard controls.">
+<meta name="claude:search" content="A relaxing 3D Nepal motorcycle road trip. Explore Mustang villages, winding mountain roads, rivers, lakes, tea shops and Himalayan scenery, with a minimap and touch or keyboard controls.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* layout: full-screen 3D view, stats top-left, map top-right, touch pads bottom */
@@ -76,6 +76,16 @@ button:active{transform:translateY(1px) scale(.98)}
 #right [data-k=up].held,.pad button.held,#dot[aria-expanded=true],#tools button[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 </style>
+<style>
+:root{--ink:#38483d;--panel:rgba(255,249,232,.9);--gold:#e8c27d;--go:#bc7960}
+body{background:#c9d9cf;color:var(--ink);font-family:'Trebuchet MS',system-ui,sans-serif}
+body::after{background:radial-gradient(ellipse at center,transparent 58%,rgba(44,55,43,.18) 100%),linear-gradient(180deg,rgba(255,238,204,.14),transparent 30%,transparent 72%,rgba(44,55,43,.12))}
+.panel{background:rgba(58,70,57,.74);border-color:rgba(255,249,232,.42);box-shadow:0 10px 28px rgba(48,58,43,.2)}
+.sheet{background:rgba(255,249,232,.94);border-color:rgba(255,255,255,.7);box-shadow:0 16px 40px rgba(48,58,43,.2)}
+button{box-shadow:0 4px 12px rgba(48,58,43,.14)}
+#go,#ride,#right [data-k=up]{background:linear-gradient(145deg,#c9896d,#ad6857);box-shadow:0 6px 16px rgba(100,58,42,.22)}
+#map{background:#c7c9a5}
+</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
 
 <canvas id="game"></canvas>
@@ -133,6 +143,7 @@ button:active{transform:translateY(1px) scale(.98)}
 </div>
 <div id="start" class="panel sheet"><div id="card">
   <h1>Throttle Valley</h1>
+  <p>No rush—ride, explore, and take in the Nepal scenery.</p>
   <p><b id="coins">0</b> coins</p>
   <div class="row"><button id="go">Ride</button><button id="toShop">Bike shop</button><button id="custom">Garage</button></div>
   <h3>Multiplayer</h3>
@@ -400,16 +411,16 @@ function onRoad(x,z){
 }
 
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xb4d6ee,320,1080);
+scene.fog=new THREE.Fog(0xc3d3cc,320,1080);
 const camera=new THREE.PerspectiveCamera(65,1,.1,2400);
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;
-const sun=new THREE.DirectionalLight(0xfff0d0,1.7);sun.position.set(80,70,40);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe1b4,1.45);sun.position.set(80,70,40);scene.add(sun);
 
 // HDRI: an equirectangular sky with real high-range values, built here so nothing is downloaded
 (function(){
   const W=1024,H=512,data=new Uint16Array(W*H*4),half=THREE.DataUtils.toHalfFloat,
-    sd=sun.position.clone().normalize(),zen=[.09,.25,.66],hor=[.46,.66,.86],gnd=[.11,.13,.07];
+    sd=sun.position.clone().normalize(),zen=[.2,.31,.47],hor=[.76,.62,.46],gnd=[.15,.14,.11];
   const lerp=(a,b,t)=>a+(b-a)*t;
   for(let j=0;j<H;j++){
     const lat=((j+.5)/H-.5)*Math.PI,y=Math.sin(lat),cl=Math.cos(lat);
@@ -1614,7 +1625,7 @@ const skyTexture=scene.background,snowU={value:0};
 groundMat.onBeforeCompile=sh=>{sh.uniforms.snow=snowU;sh.fragmentShader='uniform float snow;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.85),snow);')};
 groundMat.needsUpdate=true;
 const weathers={
-  Clear:{fog:0xb4d6ee,near:320,far:1080,sun:1.7,exp:.72,cover:.42,dark:0,wet:0,snow:0,grip:1},
+  Clear:{fog:0xc3d3cc,near:320,far:1080,sun:1.45,exp:.72,cover:.42,dark:0,wet:0,snow:0,grip:1},
   Rain:{fog:0x7c8894,near:180,far:620,sun:.35,exp:.5,cover:.95,dark:.75,wet:1,snow:0,grip:.75},
   Snow:{fog:0xc3ccd6,near:220,far:720,sun:.6,exp:.6,cover:.85,dark:.2,wet:.2,snow:.8,grip:.6},
   Fog:{fog:0xb7bfc5,near:6,far:100,sun:.6,exp:.65,cover:.6,dark:.15,wet:.3,snow:0,grip:.9},
@@ -1625,8 +1636,8 @@ try{if(weathers[localStorage.tvWeather])weather=localStorage.tvWeather;if(localS
 function setWeather(name){
   weather=name;const w=weathers[name];
   scene.fog.color.set(w.fog);scene.fog.near=w.near;scene.fog.far=w.far;
-  scene.background=name==='Clear'?skyTexture:new THREE.Color(w.fog);horizon.visible=name==='Clear'||name==='Sunset';
-  sun.intensity=w.sun;sun.color.set(w.tint||0xfff0d0);renderer.toneMappingExposure=w.exp;
+  scene.background=name==='Clear'||name==='Sunset'?skyTexture:new THREE.Color(w.fog);horizon.visible=name==='Clear'||name==='Sunset';
+  sun.intensity=w.sun;sun.color.set(w.tint||0xffe1b4);renderer.toneMappingExposure=w.exp;
   cloudU.cover.value=w.cover;cloudU.dark.value=w.dark;snowU.value=w.snow;
   roadMesh.material.roughness=1-w.wet*.78;roadMesh.material.color.setScalar(1-w.wet*.35-w.snow*-.2);
   groundMat.roughness=1-w.wet*.35;
@@ -2020,7 +2031,7 @@ function paintMap(rows){
   for(;rows>0&&q.i<100;rows--,q.i++)for(let j=0;j<100;j++){
     const x=q.x+(q.i-50)*step,z=q.z+(j-50)*step,h=height(x,z),r=regions(x,z);
     const river=nearRiver(x,z);
-    kc.fillStyle=onRoad(x,z)?'#5d5c60':inLake(x,z)&&h<WATER?'#2f8fc4':river&&river.d<8?'#55b9d8':h>76?'#eef3f6':h>14?'#9c6f4e':r.e>.5?'#c08555':r.w>.5?'#c2ab8c':r.n>.5?'#a58f76':r.s>.5?'#a99a5e':'#b99766';
+    kc.fillStyle=onRoad(x,z)?'#77766e':inLake(x,z)&&h<WATER?'#79a8ad':river&&river.d<8?'#80aeb0':h>76?'#e4e6df':h>14?'#9e8065':r.e>.5?'#bb8d6b':r.w>.5?'#b8aa8d':r.n>.5?'#a89b88':r.s>.5?'#a4a078':'#c0ad89';
     kc.fillRect(q.i,j,1,1);
   }
   if(q.i>=100){bc.drawImage(back,0,0);baseAt.x=q.x;baseAt.z=q.z;painting=null}
@@ -2029,16 +2040,16 @@ function drawMap(){
   const gap=Math.hypot(P.x-baseAt.x,P.z-baseAt.z);if(gap>500)paintMap(100);else if(painting||gap>40)paintMap(4);
   const S=320/SPAN,mx=v=>(v-P.x)*S+160,mz=v=>(v-P.z)*S+160;
   mc.clearRect(0,0,320,320);mc.drawImage(base,mx(baseAt.x-SPAN*.65),mz(baseAt.z-SPAN*.65),SPAN*1.3*S,SPAN*1.3*S);
-  mc.strokeStyle='#45464c';mc.lineWidth=4;mc.lineCap=mc.lineJoin='round';mc.beginPath();
+  mc.strokeStyle='#817568';mc.lineWidth=3;mc.lineCap=mc.lineJoin='round';mc.beginPath();
   for(const track of [road,...regionalRoads])track.forEach((q,i)=>mc[i?'lineTo':'moveTo'](mx(q.x),mz(q.z)));
   mc.stroke();
-  mc.strokeStyle='#55b9d8';mc.lineWidth=3;mc.beginPath();
+  mc.strokeStyle='#80aeb0';mc.lineWidth=2;mc.beginPath();
   for(const {track} of riverTracks)track.forEach((q,i)=>mc[i?'lineTo':'moveTo'](mx(q.x),mz(q.z)));
   mc.stroke();
-  mc.strokeStyle='#8a6038';mc.lineWidth=3;mc.setLineDash([6,5]);mc.beginPath();
+  mc.strokeStyle='#a38160';mc.lineWidth=2;mc.setLineDash([6,5]);mc.beginPath();
   for(const track of wildTrails)track.forEach((q,i)=>mc[i?'lineTo':'moveTo'](mx(q.x),mz(q.z)));
   mc.stroke();mc.setLineDash([]);
-  mc.strokeStyle='#5a3216';mc.lineWidth=4;mc.setLineDash([7,5]);mc.beginPath();trail.forEach((q,i)=>mc[i?'lineTo':'moveTo'](mx(q.x),mz(q.z)));mc.closePath();mc.stroke();mc.setLineDash([]);
+  mc.strokeStyle='#9b7757';mc.lineWidth=3;mc.setLineDash([7,5]);mc.beginPath();trail.forEach((q,i)=>mc[i?'lineTo':'moveTo'](mx(q.x),mz(q.z)));mc.closePath();mc.stroke();mc.setLineDash([]);
   mc.fillStyle='#ffc52e';mc.strokeStyle='#14241f';mc.lineWidth=2;
   rings.forEach(r=>{if(r.visible){mc.beginPath();mc.arc(mx(r.position.x),mz(r.position.z),5,0,7);mc.fill();mc.stroke()}});
   mc.fillStyle='#2b7cff';others.forEach(o=>{if(!o.st.riding)return;mc.beginPath();mc.arc(mx(o.at.x),mz(o.at.z),8,0,7);mc.fill();mc.stroke()});
