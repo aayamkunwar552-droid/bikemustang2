@@ -154,6 +154,7 @@ let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('game'),antialias:true})}
 catch(e){$('card').innerHTML='<p>This browser cannot show 3D graphics (WebGL). Try another browser.</p>';return}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const touchDevice=matchMedia('(pointer:coarse)').matches;
 
 const HALF=400, WATER=-3, LAKE={x:-170,z:130,r:85};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -481,7 +482,7 @@ const grit=(u,v)=>noise(u,v,32)*.5+noise(u,v,96)*.5;
 const brickAt=(cols,rows,u,v)=>{const row=Math.floor(v*rows),x=u*cols+(row%2)*.5;return {tone:pick(Math.floor(x)%cols,row),gap:Math.min(x%1,1-x%1)<.05||Math.min((v*rows)%1,1-(v*rows)%1)<.08}};
 
 // terrain
-const geo=new THREE.PlaneGeometry(HALF*2+200,HALF*2+200,340,340);geo.rotateX(-Math.PI/2);
+const geo=new THREE.PlaneGeometry(HALF*2+200,HALF*2+200,touchDevice?170:340,touchDevice?170:340);geo.rotateX(-Math.PI/2);
 const pos=geo.attributes.position,cols=[],col=new THREE.Color();
 for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),z=pos.getZ(i),h=height(x,z);pos.setY(i,h);
@@ -1612,7 +1613,7 @@ const weathers={
   Fog:{fog:0xb7bfc5,near:6,far:100,sun:.6,exp:.65,cover:.6,dark:.15,wet:.3,snow:0,grip:.9},
   Sunset:{fog:0xe7a577,near:280,far:960,sun:1.5,exp:.62,cover:.5,dark:.1,wet:0,snow:0,grip:1,tint:0xff8a3d}
 };
-let ratio=1,slow=0,fast=0,weather='Clear',high=!matchMedia('(pointer:coarse)').matches;
+let ratio=1,slow=0,fast=0,weather='Clear',high=!touchDevice;
 try{if(weathers[localStorage.tvWeather])weather=localStorage.tvWeather;if(localStorage.tvQuality)high=localStorage.tvQuality==='high'}catch(e){}
 function setWeather(name){
   weather=name;const w=weathers[name];
@@ -1627,8 +1628,8 @@ function setWeather(name){
   $('weather').textContent='Weather: '+name+' (V)';try{localStorage.tvWeather=name}catch(e){}
 }
 function setQuality(h){
-  high=h;sun.castShadow=h;clouds.visible=h;lakeU.mirror.value=h?1:0;
-  ratio=Math.min(devicePixelRatio,h?2:1.25);renderer.setPixelRatio(ratio);resize();slow=fast=0;
+  high=h;sun.castShadow=h&&!touchDevice;clouds.visible=h&&!touchDevice;lakeU.mirror.value=h&&!touchDevice?1:0;
+  ratio=Math.min(devicePixelRatio,touchDevice?(h?1:0.85):h?2:1.25);renderer.setPixelRatio(ratio);resize();slow=fast=0;
   treeShade.material.opacity=h?.3:.55;houseShade.material.opacity=h?.35:.6;
   $('quality').textContent='Quality: '+(h?'high':'low')+' (Q)';try{localStorage.tvQuality=h?'high':'low'}catch(e){}
 }
@@ -2048,7 +2049,7 @@ const stone=mat(0xa8845e),bark=mat(0x6e4a2c);
 const ringsWild=[];
 let ringsTaken=new Set();
 function* buildChunk(i,j,detail='near'){
-  const far=detail==='far',segments=far?30:50;
+  const far=detail==='far',segments=far?20:touchDevice?28:50;
   const cx=i*CH+CH/2,cz=j*CH+CH/2,group=new THREE.Group(),list=[];
   const g=new THREE.PlaneGeometry(CH,CH,segments,segments);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);
   const p=g.attributes.position,uv=g.attributes.uv,cols=[],c=new THREE.Color();
@@ -2112,7 +2113,7 @@ function streamChunks(){
     }
   }
   if(job){ // hurry only when the ground close by is missing
-    const end=performance.now()+(job.near?9:2.5);
+    const end=performance.now()+(touchDevice?(job.near?3:1):(job.near?9:2.5));
     do{if(job.gen.next().done){job=null;break}}while(performance.now()<end);
   }
   for(const [k,c] of chunks)if(Math.abs(c.i-ci)>R+1||Math.abs(c.j-cj)>R+1)freeChunk(k);
@@ -2282,7 +2283,7 @@ function plantTuft(k,cellx,cellz){
   grass.setColorAt(k,tint.convertSRGBToLinear());
 }
 function grassStep(){
-  const reach=high?35:22,side=reach*2;
+  const reach=touchDevice?15:high?35:22,side=reach*2;
   if(reach!==reachNow){reachNow=reach;slotX.fill(1e9);grass.count=side*side;grass.instanceMatrix.array.fill(0)}
   const ox=Math.floor(P.x/1.5)-reach,oz=Math.floor(P.z/1.5)-reach;let done=0;
   for(let i=0;i<side&&done<260;i++)for(let j=0;j<side&&done<260;j++){
@@ -2441,7 +2442,7 @@ function tune(now){
   ticks++;if(now-since<1000)return;
   const fps=ticks*1000/(now-since);ticks=0;since=now;$('fps').textContent=Math.round(fps)+' fps';
   if(document.hidden)return;
-  const top=Math.min(devicePixelRatio,high?2:1.25),low=Math.min(1,top);
+  const top=Math.min(devicePixelRatio,touchDevice?(high?1:.85):high?2:1.25),low=Math.min(touchDevice?.65:1,top);
   slow=fps<54?slow+1:0;fast=fps>58?fast+1:0;
   const want=slow>=2?Math.max(low,ratio-.2):fast>=6?Math.min(top,ratio+.1):ratio;
   if(want!==ratio){ratio=want;slow=fast=0;renderer.setPixelRatio(ratio);resize()}
