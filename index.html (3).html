@@ -1956,7 +1956,8 @@ function update(dt){
   P.h+=yaw*dt;P.yaw=yaw;
   if(!P.air)P.v-=Math.sign(P.v)*Math.min(pace,Math.abs(P.steer)*pace*.05*dt);
   let nx=P.x+Math.sin(P.h)*P.v*dt,nz=P.z+Math.cos(P.h)*P.v*dt;
-  for(const list of [solids,wildSolids(nx,nz)])for(const s of list){
+  const nearby=solidCells.get(Math.floor(nx/SOLID_CELL)+','+Math.floor(nz/SOLID_CELL))||[];
+  for(const list of [nearby,wildSolids(nx,nz)])for(const s of list){
     const dx=nx-s.x,dz=nz-s.z,min=s.r+.6;
     if(Math.abs(dx)<min&&Math.abs(dz)<min&&P.y<s.top){
       const d=Math.hypot(dx,dz)||1;
@@ -2240,6 +2241,14 @@ SITES.forEach((site,which)=>{
   for(const kind in groves)plant(town,TREES[kind].geo,TREES[kind].mat,groves[kind]);
   const walls=new THREE.Mesh(B.geometry(),clayMat),flags=new THREE.Mesh(F.geometry(),flagMat);walls.castShadow=walls.receiveShadow=true;town.add(walls,flags);
 });
+const solidCells=new Map(),SOLID_CELL=32;
+for(const s of solids){
+  const reach=s.r+.6,minX=Math.floor((s.x-reach)/SOLID_CELL),maxX=Math.floor((s.x+reach)/SOLID_CELL),
+    minZ=Math.floor((s.z-reach)/SOLID_CELL),maxZ=Math.floor((s.z+reach)/SOLID_CELL);
+  for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
+    const key=x+','+z;(solidCells.get(key)||solidCells.set(key,[]).get(key)).push(s);
+  }
+}
 
 // ---------- roadside details that travel with the rider ----------
 const poles=new THREE.InstancedMesh(new THREE.CylinderGeometry(.11,.17,7,8),mat(0x5a626c,.4,.7),80),
