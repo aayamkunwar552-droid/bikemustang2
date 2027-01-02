@@ -393,8 +393,8 @@ function onRoad(x,z){
 }
 
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xb4d6ee,160,620);
-const camera=new THREE.PerspectiveCamera(65,1,.1,1500);
+scene.fog=new THREE.Fog(0xb4d6ee,320,1080);
+const camera=new THREE.PerspectiveCamera(65,1,.1,2400);
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;
 const sun=new THREE.DirectionalLight(0xfff0d0,1.7);sun.position.set(80,70,40);scene.add(sun);
@@ -556,8 +556,8 @@ for(const {spec,track} of riverTracks){
 
 // far mountains
 const horizon=new THREE.Group();scene.add(horizon);
-for(let i=0;i<26;i++){
-  const a=i/26*Math.PI*2,r=560+rnd()*60,h=110+rnd()*120;
+for(let i=0;i<32;i++){
+  const a=i/32*Math.PI*2,r=1180+rnd()*90,h=150+rnd()*190;
   const m=new THREE.Mesh(new THREE.ConeGeometry(h*.9,h,6),new THREE.MeshStandardMaterial({color:lin(0x8a6f66),roughness:1,flatShading:true,fog:false}));m.position.set(Math.cos(a)*r,h/2-15,Math.sin(a)*r);horizon.add(m);
   const cap=new THREE.Mesh(new THREE.ConeGeometry(h*.9*.42,h*.42,6),new THREE.MeshStandardMaterial({color:lin(0xf6fbff),roughness:.7,flatShading:true,fog:false}));cap.position.set(m.position.x,h*.79-14.6,m.position.z);horizon.add(cap);
 }
@@ -1606,11 +1606,11 @@ const skyTexture=scene.background,snowU={value:0};
 groundMat.onBeforeCompile=sh=>{sh.uniforms.snow=snowU;sh.fragmentShader='uniform float snow;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.77,.85),snow);')};
 groundMat.needsUpdate=true;
 const weathers={
-  Clear:{fog:0xb4d6ee,near:160,far:620,sun:1.7,exp:.72,cover:.42,dark:0,wet:0,snow:0,grip:1},
-  Rain:{fog:0x7c8894,near:50,far:300,sun:.35,exp:.5,cover:.95,dark:.75,wet:1,snow:0,grip:.75},
-  Snow:{fog:0xc3ccd6,near:40,far:280,sun:.6,exp:.6,cover:.85,dark:.2,wet:.2,snow:.8,grip:.6},
+  Clear:{fog:0xb4d6ee,near:320,far:1080,sun:1.7,exp:.72,cover:.42,dark:0,wet:0,snow:0,grip:1},
+  Rain:{fog:0x7c8894,near:180,far:620,sun:.35,exp:.5,cover:.95,dark:.75,wet:1,snow:0,grip:.75},
+  Snow:{fog:0xc3ccd6,near:220,far:720,sun:.6,exp:.6,cover:.85,dark:.2,wet:.2,snow:.8,grip:.6},
   Fog:{fog:0xb7bfc5,near:6,far:100,sun:.6,exp:.65,cover:.6,dark:.15,wet:.3,snow:0,grip:.9},
-  Sunset:{fog:0xe7a577,near:120,far:560,sun:1.5,exp:.62,cover:.5,dark:.1,wet:0,snow:0,grip:1,tint:0xff8a3d}
+  Sunset:{fog:0xe7a577,near:280,far:960,sun:1.5,exp:.62,cover:.5,dark:.1,wet:0,snow:0,grip:1,tint:0xff8a3d}
 };
 let ratio=1,slow=0,fast=0,weather='Clear',high=!matchMedia('(pointer:coarse)').matches;
 try{if(weathers[localStorage.tvWeather])weather=localStorage.tvWeather;if(localStorage.tvQuality)high=localStorage.tvQuality==='high'}catch(e){}
@@ -2047,9 +2047,10 @@ const boulderGeo=new THREE.IcosahedronGeometry(1,1);
 const stone=mat(0xa8845e),bark=mat(0x6e4a2c);
 const ringsWild=[];
 let ringsTaken=new Set();
-function* buildChunk(i,j){
+function* buildChunk(i,j,detail='near'){
+  const far=detail==='far',segments=far?30:50;
   const cx=i*CH+CH/2,cz=j*CH+CH/2,group=new THREE.Group(),list=[];
-  const g=new THREE.PlaneGeometry(CH,CH,50,50);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);
+  const g=new THREE.PlaneGeometry(CH,CH,segments,segments);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);
   const p=g.attributes.position,uv=g.attributes.uv,cols=[],c=new THREE.Color();
   for(let k=0;k<p.count;k++){
     const x=p.getX(k),z=p.getZ(k),h=height(x,z);p.setY(k,h);uv.setXY(k,x/1000+.5,.5-z/1000);
@@ -2071,12 +2072,12 @@ function* buildChunk(i,j){
   if(reg.s>.5){ // orchard rows
     for(let o=0;o<2;o++){const a=spot(40);if(a)for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const x=a.x+u*8,z=a.z+v*8;if(clear(x,z,14))add('apple',x,z,.8+r()*.4)}}
   }
-  for(let o=0;o<(high?4:3);o++){const a=spot(24),kind=r()<.6?'poplar':'willow';if(a)for(let k=0;k<7;k++){const x=a.x+(r()-.5)*28,z=a.z+(r()-.5)*28;if(clear(x,z,14))add(kind,x,z,.7+r()*.6)}}
-  for(let k=0;k<(high?90:45);k++){const a=spot(11);if(a)add('shrub',a.x,a.z,.6+r()*.9)}
+  for(let o=0;o<(far?2:high?4:3);o++){const a=spot(24),kind=r()<.6?'poplar':'willow';if(a)for(let k=0;k<(far?5:7);k++){const x=a.x+(r()-.5)*28,z=a.z+(r()-.5)*28;if(clear(x,z,14))add(kind,x,z,.7+r()*.6)}}
+  for(let k=0;k<(far?24:high?90:45);k++){const a=spot(11);if(a)add('shrub',a.x,a.z,.6+r()*.9)}
   yield;
   for(const kind in groves)plant(group,TREES[kind].geo,TREES[kind].mat,groves[kind],kind!=='shrub');
   const boulders=[];
-  for(let k=0;k<16;k++){const a=spot();if(!a)continue;const s=.4+r()*1.8;boulders.push({x:a.x,y:a.y+s*.15,z:a.z,s});list.push({x:a.x,z:a.z,r:s*.8,top:a.y+s})}
+  for(let k=0;k<(far?8:16);k++){const a=spot();if(!a)continue;const s=.4+r()*1.8;boulders.push({x:a.x,y:a.y+s*.15,z:a.z,s});list.push({x:a.x,z:a.z,r:s*.8,top:a.y+s})}
   plant(group,boulderGeo,stone,boulders);
   // bonus rings give coins for exploring
   const key=i+','+j;
@@ -2084,7 +2085,7 @@ function* buildChunk(i,j){
     const a=spot();if(a){const ring=new THREE.Mesh(ringGeo,ringMat);ring.position.set(a.x,a.y+1.8,a.z);group.add(ring);ringsWild.push(ring);ring.userData.key=key;
       for(const s of list)if(Math.hypot(s.x-a.x,s.z-a.z)<4)s.top=-1e9}
   }
-  scene.add(group);chunks.set(key,{i,j,group,solids:list,land});
+  scene.add(group);chunks.set(key,{i,j,group,solids:list,land,detail});
 }
 function freeChunk(key){
   const c=chunks.get(key);scene.remove(c.group);c.land.geometry.dispose();
@@ -2093,7 +2094,11 @@ function freeChunk(key){
 }
 let job=null;
 function streamChunks(){
-  const R=high?2:1,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH);
+  const R=3,ci=Math.floor(P.x/CH),cj=Math.floor(P.z/CH);
+  for(const [key,c] of chunks){
+    const dx=c.i*CH+CH/2-P.x,dz=c.j*CH+CH/2-P.z;
+    if(c.detail==='far'&&dx*dx+dz*dz<(CH*1.15)**2)freeChunk(key);
+  }
   if(!job){
     let best=null,bd=1e9;
     for(let i=ci-R-1;i<=ci+R+1;i++)for(let j=cj-R-1;j<=cj+R+1;j++){
@@ -2101,7 +2106,10 @@ function streamChunks(){
       const d=(i*CH+CH/2-P.x)**2+(j*CH+CH/2-P.z)**2;
       if(d<bd&&d<((R+.8)*CH)**2){bd=d;best=[i,j]}
     }
-    if(best)job={gen:buildChunk(...best),near:bd<(CH*.8)**2};
+    if(best){
+      const detail=bd>(CH*1.15)**2?'far':'near';
+      job={gen:buildChunk(...best,detail),near:bd<(CH*.8)**2};
+    }
   }
   if(job){ // hurry only when the ground close by is missing
     const end=performance.now()+(job.near?9:2.5);
